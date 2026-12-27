@@ -60,7 +60,7 @@ export const DEFAULT_BRAND_SETTINGS: BrandSettings = {
   zaloFooter: '0867 656 913',
   topLeftLabel: 'GÓC TẾT NHÀ NGỌC',
   topRightLabel: '',
-  ctaLabel: 'Nhắn mã hộp đang xem',
+  ctaLabel: 'Inbox mã hộp đặt ngay',
   defaultSubtitle: 'Thành phần set quà gồm:',
 };
 

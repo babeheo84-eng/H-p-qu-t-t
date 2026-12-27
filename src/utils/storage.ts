@@ -47,6 +47,9 @@ export function loadBrandSettings(): BrandSettings {
     if (!merged.zaloFooter || !merged.zaloFooter.trim() || merged.zaloFooter.trim() === '0867656913') {
       merged.zaloFooter = DEFAULT_BRAND_SETTINGS.zaloFooter;
     }
+    if (merged.ctaLabel.trim() === 'Nhắn mã hộp đang xem') {
+      merged.ctaLabel = DEFAULT_BRAND_SETTINGS.ctaLabel;
+    }
     return merged;
   } catch {
     return { ...DEFAULT_BRAND_SETTINGS };

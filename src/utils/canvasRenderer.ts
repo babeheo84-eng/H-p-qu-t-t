@@ -381,33 +381,34 @@ export async function renderGiftSetCanvas(
   // 3. Top bar inside frame (bold "GÓC TẾT NHÀ NGỌC" pill on top-left ONLY)
   const contentLeft = 58;
   const contentRight = CANVAS_SIZE - 58;
-  const topBarY = 52;
-  const topBarH = 44;
+  const topBarY = 48;
+  const topBarH = 52;
 
   if (brand.topLeftLabel.trim()) {
     const labelText = brand.topLeftLabel.trim().toUpperCase();
     ctx.save();
-    ctx.font = '700 18px "Be Vietnam Pro", sans-serif';
+    ctx.font = '700 22px "Be Vietnam Pro", sans-serif';
     const textW = ctx.measureText(labelText).width;
-    const pillW = Math.min(500, textW + 46);
+    const pillPadX = 28;
+    const pillW = Math.min(580, textW + pillPadX * 2);
     roundRectPath(ctx, contentLeft, topBarY, pillW, topBarH, topBarH / 2);
-    ctx.fillStyle = 'rgba(28, 5, 7, 0.52)';
+    ctx.fillStyle = 'rgba(28, 5, 7, 0.54)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(197, 160, 89, 0.6)';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = 'rgba(197, 160, 89, 0.65)';
+    ctx.lineWidth = 1.6;
     ctx.stroke();
 
     ctx.fillStyle = '#F3DFAF';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
-    ctx.fillText(labelText, contentLeft + 23, topBarY + topBarH / 2 + 1, pillW - 46);
+    ctx.fillText(labelText, contentLeft + pillPadX, topBarY + topBarH / 2 + 1, pillW - pillPadX * 2);
     ctx.restore();
   }
 
   if (brand.topRightLabel.trim()) {
     const rightText = brand.topRightLabel.trim().toUpperCase();
     ctx.save();
-    ctx.font = '500 17px "Be Vietnam Pro", sans-serif';
+    ctx.font = '500 18px "Be Vietnam Pro", sans-serif';
     ctx.fillStyle = 'rgba(245, 230, 200, 0.85)';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'right';
@@ -418,9 +419,9 @@ export async function renderGiftSetCanvas(
   // 4. Balanced 2-column geometry
   const footerLineY = CANVAS_SIZE - 94; // 986
   const footerCenterY = CANVAS_SIZE - 60; // 1020
-  const mainTop = 124;
+  const mainTop = 128;
   const mainBottom = footerLineY - 30; // 956
-  const mainHeight = mainBottom - mainTop; // 832
+  const mainHeight = mainBottom - mainTop; // 828
 
   const colGap = 40;
   const usableW = contentRight - contentLeft; // 964
@@ -595,7 +596,7 @@ export async function renderGiftSetCanvas(
       ctaH);
 
   // Auto-fit frameless item list directly on deep burgundy background
-  const diamondSlotW = 20;
+  const diamondSlotW = 22;
   const textMaxW = rightW - diamondSlotW;
   const safeItems = items.length > 0 ? items : ['Chưa nhập thành phần set quà'];
 
@@ -607,14 +608,14 @@ export async function renderGiftSetCanvas(
   }
 
   let bestLayout: ItemLayout | null = null;
-  const maxItemFont = Math.round(25 * userScale);
-  const minItemFont = 13.5;
+  const maxItemFont = Math.round(28 * userScale);
+  const minItemFont = 15;
 
   for (let fs = maxItemFont; fs >= minItemFont; fs -= 1) {
     // Generous airy line spacing for easy mobile skimming
-    const lineHeight = fs * (safeItems.length >= 10 ? 1.38 : 1.48);
-    const itemGap = Math.max(8, Math.round(fs * (safeItems.length >= 10 ? 0.44 : 0.6)));
-    ctx.font = `400 ${fs}px "Be Vietnam Pro", sans-serif`;
+    const lineHeight = fs * (safeItems.length >= 10 ? 1.36 : 1.44);
+    const itemGap = Math.max(8, Math.round(fs * (safeItems.length >= 10 ? 0.42 : 0.55)));
+    ctx.font = `500 ${fs}px "Be Vietnam Pro", sans-serif`;
 
     const wrappedAll = safeItems.map((it) => wrapTextLines(ctx, it, textMaxW));
     const totalLines = wrappedAll.reduce((acc, ls) => acc + Math.max(1, ls.length), 0);
@@ -633,7 +634,7 @@ export async function renderGiftSetCanvas(
     bestLayout = { fontSize: fs, lineHeight, itemGap, totalTextH: maxListH };
   }
 
-  ctx.font = `400 ${bestLayout.fontSize}px "Be Vietnam Pro", sans-serif`;
+  ctx.font = `500 ${bestLayout.fontSize}px "Be Vietnam Pro", sans-serif`;
   const wrappedItems = safeItems.map((it) => wrapTextLines(ctx, it, textMaxW));
 
   // Vertically center the entire right column cleanly alongside the left product frame
@@ -691,13 +692,13 @@ export async function renderGiftSetCanvas(
 
   // Frameless Ingredient List (flush left with title, delicate small gold diamond, airy spacing)
   ctx.save();
-  ctx.font = `400 ${bestLayout.fontSize}px "Be Vietnam Pro", sans-serif`;
+  ctx.font = `500 ${bestLayout.fontSize}px "Be Vietnam Pro", sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
 
   const listEndLimit = cursorY + maxListH;
   // Slightly smaller, jeweler-like refined diamond
-  const diamondSize = Math.max(3.6, bestLayout.fontSize * 0.165);
+  const diamondSize = Math.max(3.8, bestLayout.fontSize * 0.16);
 
   for (let i = 0; i < wrappedItems.length; i++) {
     const linesForItem = wrappedItems[i];
@@ -705,8 +706,8 @@ export async function renderGiftSetCanvas(
 
     drawGoldDiamond(
       ctx,
-      rightX + 5,
-      cursorY + bestLayout.lineHeight * 0.44,
+      rightX + 5.5,
+      cursorY + bestLayout.lineHeight * 0.45,
       diamondSize
     );
 

@@ -11,6 +11,7 @@ import {
   Pencil,
   ScanText,
   SlidersHorizontal,
+  SquareDashedMousePointer,
   Trash2,
   Upload,
   X,
@@ -36,6 +37,7 @@ import {
   parseItemsLines,
 } from '../utils/textParser';
 import { BatchEditModal } from './BatchEditModal';
+import { EraserModal } from './EraserModal';
 import { PreviewModal } from './PreviewModal';
 
 interface BatchModeProps {
@@ -68,6 +70,7 @@ export function BatchMode({
 
   const [previewItem, setPreviewItem] = useState<GiftSetItem | null>(null);
   const [editingItem, setEditingItem] = useState<GiftSetItem | null>(null);
+  const [erasingItem, setErasingItem] = useState<GiftSetItem | null>(null);
 
   const [batchRemoveBg, setBatchRemoveBg] = useState(false);
   const [batchTolerance, setBatchTolerance] = useState(24);
@@ -267,6 +270,10 @@ export function BatchMode({
           ? `Đã tách ${merged.length} Set và tự khớp thêm ${matchedFromTray} ảnh.`
           : `Đã tách thành công ${merged.length} Set quà.`
       );
+
+      if (batchAutoEraseCode && matchedFromTray > 0) {
+        void runBatchOcrOnSets(merged, true);
+      }
     } catch (err) {
       onNotify('error', err instanceof Error ? err.message : 'Lỗi khi tách danh sách Set.');
     }
@@ -396,6 +403,13 @@ export function BatchMode({
     onSetsChange(nextSets);
     onUnmatchedChange(nextUnmatched);
     onNotify('success', `Đã gắn ảnh "${img.name}" vào ${target.title}.`);
+
+    if (batchAutoEraseCode) {
+      const updatedSet = nextSets.find((s) => s.id === setId);
+      if (updatedSet) {
+        void runBatchOcrOnSets([updatedSet], false);
+      }
+    }
   };
 
   const removeUnmatchedImage = (id: string) => {
@@ -439,6 +453,13 @@ export function BatchMode({
     onSetsChange(nextSets);
     setReplacingSetId(null);
     onNotify('success', `Đã đổi ảnh cho ${target.title}.`);
+
+    if (batchAutoEraseCode) {
+      const updatedSet = nextSets.find((s) => s.id === replacingSetId);
+      if (updatedSet) {
+        void runBatchOcrOnSets([updatedSet], false);
+      }
+    }
   };
 
   const handleDeleteSet = (id: string) => {
@@ -547,20 +568,26 @@ export function BatchMode({
       if (!target) return;
       revokeSetUrls(target);
       const url = URL.createObjectURL(file);
-      onSetsChange(
-        sets.map((s) =>
-          s.id === setId
-            ? {
-                ...s,
-                imageUrl: url,
-                cutoutUrl: null,
-                imageName: file.name,
-                transform: { ...s.transform, crop: null, zoom: 1, offsetX: 0, offsetY: 0 },
-              }
-            : s
-        )
+      const nextSets = sets.map((s) =>
+        s.id === setId
+          ? {
+              ...s,
+              imageUrl: url,
+              cutoutUrl: null,
+              imageName: file.name,
+              transform: { ...s.transform, crop: null, zoom: 1, offsetX: 0, offsetY: 0 },
+            }
+          : s
       );
+      onSetsChange(nextSets);
       onNotify('success', `Đã gắn ảnh "${file.name}" vào ${target.title}.`);
+
+      if (batchAutoEraseCode) {
+        const updatedSet = nextSets.find((s) => s.id === setId);
+        if (updatedSet) {
+          void runBatchOcrOnSets([updatedSet], false);
+        }
+      }
     }
   };
 
@@ -698,11 +725,14 @@ export function BatchMode({
                 ) : (
                   <>
                     <ScanText className="w-3.5 h-3.5" />
-                    Quét xóa tất cả
+                    Quét &amp; xóa mã tất cả
                   </>
                 )}
               </button>
             </div>
+            <p className="text-[11px] text-[#78655E]">
+              Tự động áp dụng khi tải ảnh, kéo thả hoặc đổi ảnh từng Set · Hoặc bấm <strong>Xóa mã</strong> trên từng dòng bên dưới để chọn/khoanh xóa tay.
+            </p>
 
             {batchOcrRunning && (
               <div className="space-y-1">
@@ -1010,6 +1040,19 @@ export function BatchMode({
                       Xem trước
                     </button>
 
+                    {s.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setErasingItem(s)}
+                        disabled={batchOcrRunning}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#5A0B10] bg-[#E6C47A]/35 hover:bg-[#E6C47A]/55 disabled:opacity-50 rounded-lg transition-colors min-h-[40px] whitespace-nowrap"
+                        title="Quét OCR hoặc khoanh xóa mã quà trên ảnh"
+                      >
+                        <SquareDashedMousePointer className="w-3.5 h-3.5" />
+                        Xóa mã
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => setEditingItem(s)}
@@ -1071,6 +1114,35 @@ export function BatchMode({
             onSetsChange(sets.map((s) => (s.id === updated.id ? updated : s)));
             setEditingItem(null);
             onNotify('success', `Đã lưu chỉnh sửa cho "${updated.title}".`);
+          }}
+        />
+      )}
+
+      {erasingItem && erasingItem.imageUrl && (
+        <EraserModal
+          activeUrl={erasingItem.cutoutUrl || erasingItem.imageUrl}
+          originalUrl={erasingItem.imageUrl}
+          itemCode={erasingItem.code}
+          onClose={() => setErasingItem(null)}
+          onNotify={onNotify}
+          onApply={(newCleanedUrl) => {
+            if (erasingItem.cutoutUrl) {
+              clearProcessedCacheForUrl(erasingItem.cutoutUrl);
+              URL.revokeObjectURL(erasingItem.cutoutUrl);
+            }
+            onSetsChange(
+              sets.map((s) =>
+                s.id === erasingItem.id
+                  ? {
+                      ...s,
+                      cutoutUrl: newCleanedUrl,
+                      transform: { ...s.transform, crop: null },
+                    }
+                  : s
+              )
+            );
+            setErasingItem(null);
+            onNotify('success', `Đã lưu ảnh sau khi xóa mã cho "${erasingItem.title}".`);
           }}
         />
       )}
